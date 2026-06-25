@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Presença – Promotores</title>
+<style>
+  :root {
+    --navy: #1a3a5c;
+    --blue: #2563eb;
+    --green: #16a34a;
+    --red: #dc2626;
+    --orange: #ea580c;
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-500: #64748b;
+    --gray-700: #334155;
+    --gray-900: #0f172a;
+    --white: #ffffff;
+    --shadow: 0 2px 8px rgba(0,0,0,0.10);
+    --shadow-lg: 0 4px 20px rgba(0,0,0,0.13);
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-900);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 60px;
+    box-shadow: var(--shadow);
+    position: sticky; top: 0; z-index: 100;
+  }
+  header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.01em; }
+  header .subtitle { font-size: 0.78rem; opacity: 0.7; margin-top: 1px; }
+  header .logo { font-size: 1.5rem; }
+
+  /* TABS */
+  nav {
+    background: var(--white);
+    border-bottom: 2px solid var(--gray-200);
+    display: flex;
+    padding: 0 20px;
+    gap: 2px;
+    overflow-x: auto;
+  }
+  nav button {
+    background: none; border: none; cursor: pointer;
+    padding: 14px 18px;
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--gray-500);
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  nav button:hover { color: var(--navy); }
+  nav button.active { color: var(--navy); border-bottom-color: var(--blue); }
+
+  /* MAIN */
+  main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card {
+    background: white; border-radius: var(--radius);
+    padding: 20px; box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .card .num { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+  .card .lbl { font-size: 0.8rem; font-weight: 600; color: var(--gray-500); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .card.blue .num { color: var(--blue); }
+  .card.green .num { color: var(--green); }
+  .card.red .num { color: var(--red); }
+  .card.orange .num { color: var(--orange); }
+
+  /* SECTION */
+  .section {
+    background: white; border-radius: var(--radius);
+    box-shadow: var(--shadow); margin-bottom: 20px;
+  }
+  .section-head {
+    background: var(--navy); color: white;
+    padding: 12px 18px; border-radius: var(--radius) var(--radius) 0 0;
+    font-weight: 700; font-size: 0.95rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-body { padding: 18px; }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th {
+    background: var(--blue); color: white;
+    padding: 10px 10px; text-align: center;
+    font-weight: 600; white-space: nowrap;
+  }
+  td {
+    padding: 8px 10px; border-bottom: 1px solid var(--gray-200);
+    text-align: center; vertical-align: middle;
+  }
+  tr:nth-child(even) td { background: var(--gray-50); }
+  tr:hover td { background: #e8f0fe; }
+
+  /* BADGE */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 99px;
+    font-size: 0.75rem; font-weight: 700;
+  }
+  .badge.green { background: #dcfce7; color: #15803d; }
+  .badge.red { background: #fee2e2; color: #b91c1c; }
+  .badge.orange { background: #ffedd5; color: #c2410c; }
+  .badge.gray { background: var(--gray-200); color: var(--gray-700); }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--gray-700); }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 9px 12px; border: 1.5px solid var(--gray-300);
+    border-radius: 7px; font-size: 0.88rem;
+    transition: border-color 0.15s;
+    background: white;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #2563eb22;
+  }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 9px 20px; border: none; border-radius: 7px;
+    font-size: 0.87rem; font-weight: 700; cursor: pointer;
+    transition: filter 0.15s, transform 0.1s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--blue); color: white; }
+  .btn.success { background: var(--green); color: white; }
+  .btn.danger { background: var(--red); color: white; }
+  .btn.secondary { background: var(--gray-200); color: var(--gray-700); }
+  .btn.navy { background: var(--navy); color: white; }
+  .btn.sm { padding: 5px 12px; font-size: 0.78rem; }
+
+  .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+
+  /* PHOTO */
+  .photo-box {
+    width: 90px; height: 90px; border-radius: 50%;
+    border: 3px solid var(--gray-300);
+    object-fit: cover; background: var(--gray-100);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; cursor: pointer; overflow: hidden;
+  }
+  .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-label { font-size: 0.75rem; color: var(--gray-500); margin-top: 4px; text-align: center; cursor: pointer; }
+  .photo-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+  /* PROMOTOR CARD */
+  .promotor-card {
+    background: white; border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px;
+    display: flex; gap: 14px; align-items: flex-start;
+    border-left: 4px solid var(--blue);
+    margin-bottom: 12px;
+    transition: box-shadow 0.15s;
+  }
+  .promotor-card:hover { box-shadow: var(--shadow-lg); }
+  .promotor-card .pinfo h3 { font-size: 0.95rem; font-weight: 700; }
+  .promotor-card .pinfo p { font-size: 0.8rem; color: var(--gray-500); margin-top: 2px; }
+  .promotor-card .pactions { margin-left: auto; display: flex; gap: 8px; }
+
+  /* ALERT */
+  .alert {
+    border-radius: 8px; padding: 12px 16px;
+    font-size: 0.88rem; font-weight: 600; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .alert.red { background: #fee2e2; color: #991b1b; border-left: 4px solid var(--red); }
+  .alert.green { background: #dcfce7; color: #166534; border-left: 4px solid var(--green); }
+  .alert.orange { background: #ffedd5; color: #9a3412; border-left: 4px solid var(--orange); }
+
+  /* CHAMADA TABLE INPUTS */
+  .chamada-input {
+    width: 100%; min-width: 80px;
+    padding: 5px 7px; border: 1px solid var(--gray-300);
+    border-radius: 5px; font-size: 0.8rem;
+    background: white;
+  }
+  .chamada-input:focus { outline: none; border-color: var(--blue); background: #eff6ff; }
+  .chamada-input.name-input { min-width: 160px; }
+
+  /* AUTOCOMPLETE */
+  .autocomplete-wrap { position: relative; }
+  .autocomplete-list {
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: white; border: 1.5px solid var(--blue);
+    border-radius: 0 0 7px 7px; z-index: 200;
+    max-height: 180px; overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .autocomplete-list div {
+    padding: 8px 12px; font-size: 0.83rem; cursor: pointer;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .autocomplete-list div:hover { background: var(--gray-100); }
+  .autocomplete-list div .ac-name { font-weight: 600; }
+  .autocomplete-list div .ac-sub { color: var(--gray-500); font-size: 0.75rem; }
+
+  /* SEARCH */
+  .search-bar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    background: white; padding: 14px; border-radius: var(--radius);
+    box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .search-bar input, .search-bar select {
+    flex: 1; min-width: 160px;
+    padding: 9px 12px; border: 1.5px solid var(--gray-300);
+    border-radius: 7px; font-size: 0.88rem;
+  }
+  .search-bar input:focus, .search-bar select:focus {
+    outline: none; border-color: var(--blue);
+  }
+
+  /* MODAL */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: white; border-radius: 14px;
+    width: min(96vw, 760px); max-height: 90vh;
+    overflow-y: auto; box-shadow: var(--shadow-lg);
+  }
+  .modal-head {
+    background: var(--navy); color: white;
+    padding: 16px 20px; border-radius: 14px 14px 0 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 1rem; position: sticky; top: 0; z-index: 1;
+  }
+  .modal-body { padding: 20px; }
+  .modal-close { background: none; border: none; color: white; font-size: 1.4rem; cursor: pointer; line-height: 1; }
+
+  /* LOJA CONFIG */
+  .loja-item {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .loja-item input { flex: 1; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--gray-900); color: white;
+    padding: 12px 20px; border-radius: 8px;
+    font-size: 0.87rem; font-weight: 600;
+    box-shadow: var(--shadow-lg); z-index: 9999;
+    transform: translateY(100px); opacity: 0;
+    transition: all 0.3s ease;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 40px; color: var(--gray-500); }
+  .empty .ico { font-size: 2.5rem; margin-bottom: 8px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    main { padding: 14px; }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* EMPRESA LOGO */
+  .empresa-logo-box {
+    width: 70px; height: 70px; border-radius: 8px;
+    border: 2px solid var(--gray-300); object-fit: cover;
+    background: var(--gray-100); display: flex;
+    align-items: center; justify-content: center;
+    font-size: 1.5rem; cursor: pointer; overflow: hidden;
+  }
+  .empresa-logo-box img { width: 100%; height: 100%; object-fit: contain; }
+
+  .row-num { color: var(--gray-500); font-size: 0.75rem; font-weight: 700; width: 30px; }
+
+  /* STATUS ICONS */
+  .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .status-dot.green { background: var(--green); }
+  .status-dot.red { background: var(--red); }
+
+  .tag { display: inline-block; background: var(--gray-200); color: var(--gray-700); border-radius: 5px; padding: 2px 7px; font-size: 0.73rem; margin: 1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📋</div>
+  <div>
+    <div><strong>Controle de Presença</strong></div>
+    <div class="subtitle">Promotores de Vendas</div>
+  </div>
+  <div style="margin-left:auto;font-size:0.8rem;opacity:0.7;" id="headerDate"></div>
+</header>
+
+<nav>
+  <button class="active" onclick="showPage('dashboard')">📊 Dashboard</button>
+  <button onclick="showPage('cadastro')">👤 Cadastro</button>
+  <button onclick="showPage('chamada')">📝 Chamada Diária</button>
+  <button onclick="showPage('busca')">🔍 Busca</button>
+  <button onclick="showPage('config')">⚙️ Configurações</button>
+</nav>
+
+<main>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="page active" id="page-dashboard">
+  <div class="cards">
+    <div class="card blue"><div class="num" id="d-total">0</div><div class="lbl">Total Cadastrados</div></div>
+    <div class="card green"><div class="num" id="d-ativos">0</div><div class="lbl">Ativos</div></div>
+    <div class="card red"><div class="num" id="d-inativos">0</div><div class="lbl">Inativos</div></div>
+    <div class="card orange"><div class="num" id="d-lojas">0</div><div class="lbl">Lojas Configuradas</div></div>
+  </div>
+
+  <div id="d-alertas"></div>
+
+  <div class="section">
+    <div class="section-head">🏪 Presença por Loja – Hoje (<span id="d-hoje"></span>)</div>
+    <div class="section-body">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Loja</th><th>Esperados</th><th>Presentes</th><th>Ausentes</th><th>% Presença</th><th>Status</th></tr></thead>
+          <tbody id="d-lojas-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">🏢 Promotores por Empresa</div>
+    <div class="section-body">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Empresa</th><th>Ativos</th><th>Inativos</th><th>Total</th></tr></thead>
+          <tbody id="d-empresas-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CADASTRO ===== -->
+<div class="page" id="page-cadastro">
+  <div class="btn-row" style="margin-bottom:16px;">
+    <button class="btn success" onclick="openModalCadastro()">➕ Novo Promotor</button>
+    <input type="text" placeholder="🔍 Filtrar por nome..." id="filtro-cadastro" oninput="renderCadastroList()" style="padding:8px 12px;border:1.5px solid var(--gray-300);border-radius:7px;font-size:0.87rem;min-width:220px;">
+  </div>
+  <div id="cadastro-list"></div>
+</div>
+
+<!-- ===== CHAMADA ===== -->
+<div class="page" id="page-chamada">
+  <div class="section">
+    <div class="section-head">📝 Chamada Diária</div>
+    <div class="section-body">
+      <div class="form-grid" style="margin-bottom:16px;">
+        <div class="form-group">
+          <label>📅 Data</label>
+          <input type="date" id="ch-data">
+        </div>
+        <div class="form-group">
+          <label>🏪 Loja</label>
+          <select id="ch-loja" onchange="buildChamadaTable()">
+            <option value="">— Selecione a Loja —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>👤 Responsável pelo Registro</label>
+          <input type="text" id="ch-responsavel" placeholder="Nome de quem está registrando">
+        </div>
+      </div>
+      <div id="chamada-table-wrap">
+        <div class="empty"><div class="ico">🏪</div>Selecione uma loja para iniciar a chamada</div>
+      </div>
+      <div class="btn-row" id="chamada-btn-row" style="display:none;">
+        <button class="btn success" onclick="saveChamada()">💾 Salvar Chamada</button>
+        <button class="btn secondary" onclick="clearChamada()">🗑️ Limpar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BUSCA ===== -->
+<div class="page" id="page-busca">
+  <div class="search-bar">
+    <input type="text" id="busca-nome" placeholder="🔍 Buscar por nome..." oninput="renderBusca()">
+    <select id="busca-empresa" onchange="renderBusca()"><option value="">Todas as empresas</option></select>
+    <select id="busca-loja" onchange="renderBusca()"><option value="">Todas as lojas</option></select>
+    <select id="busca-status" onchange="renderBusca()">
+      <option value="">Todos os status</option>
+      <option value="Ativo">Ativo</option>
+      <option value="Inativo">Inativo</option>
+    </select>
+  </div>
+  <div id="busca-results"></div>
+</div>
+
+<!-- ===== CONFIG ===== -->
+<div class="page" id="page-config">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+    <div class="section">
+      <div class="section-head">🏪 Lojas</div>
+      <div class="section-body">
+        <div id="config-lojas-list"></div>
+        <div class="btn-row">
+          <button class="btn success sm" onclick="addLoja()">➕ Adicionar Loja</button>
+          <button class="btn primary sm" onclick="saveLojas()">💾 Salvar</button>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head">🏢 Empresas</div>
+      <div class="section-body">
+        <div id="config-empresas-list"></div>
+        <div class="btn-row">
+          <button class="btn success sm" onclick="addEmpresa()">➕ Adicionar Empresa</button>
+          <button class="btn primary sm" onclick="saveEmpresas()">💾 Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section" style="margin-top:16px;">
+    <div class="section-head">⚠️ Dados</div>
+    <div class="section-body">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn secondary" onclick="exportData()">📥 Exportar Backup</button>
+        <label class="btn secondary" style="cursor:pointer;">📤 Importar Backup<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+        <button class="btn danger" onclick="resetAll()">🗑️ Apagar Tudo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ===== MODAL CADASTRO ===== -->
+<div class="modal-bg" id="modal-cadastro">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="modal-title">Novo Promotor</span>
+      <button class="modal-close" onclick="closeModalCadastro()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- FOTOS -->
+      <div style="display:flex;gap:24px;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap;">
+        <div class="photo-col">
+          <div class="photo-box" id="foto-promotor-preview" onclick="document.getElementById('foto-promotor-input').click()">👤</div>
+          <div class="photo-label" onclick="document.getElementById('foto-promotor-input').click()">Foto do Promotor<br><small>Clique para alterar</small></div>
+          <input type="file" id="foto-promotor-input" accept="image/*" style="display:none" onchange="loadFoto('promotor',this)">
+        </div>
+        <div class="photo-col">
+          <div class="empresa-logo-box" id="foto-empresa-preview" onclick="document.getElementById('foto-empresa-input').click()">🏢</div>
+          <div class="photo-label" onclick="document.getElementById('foto-empresa-input').click()">Logo da Empresa<br><small>Upload ou URL abaixo</small></div>
+          <input type="file" id="foto-empresa-input" accept="image/*" style="display:none" onchange="loadFoto('empresa',this)">
+          <input type="url" id="foto-empresa-url" placeholder="Ou cole URL da logo" style="font-size:0.75rem;padding:5px;border:1px solid var(--gray-300);border-radius:5px;margin-top:4px;width:150px;" oninput="previewUrl(this.value)">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nome Completo *</label>
+          <input type="text" id="f-nome" placeholder="Nome completo do promotor">
+        </div>
+        <div class="form-group">
+          <label>RG</label>
+          <input type="text" id="f-rg" placeholder="Ex: 1234567-8">
+        </div>
+        <div class="form-group">
+          <label>CPF</label>
+          <input type="text" id="f-cpf" placeholder="000.000.000-00" maxlength="14" oninput="maskCPF(this)">
+        </div>
+        <div class="form-group">
+          <label>Empresa *</label>
+          <select id="f-empresa">
+            <option value="">— Selecione —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Loja Principal *</label>
+          <select id="f-loja">
+            <option value="">— Selecione —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cargo / Função</label>
+          <input type="text" id="f-cargo" placeholder="Ex: Promotor, Repositor...">
+        </div>
+        <div class="form-group full">
+          <label>Produtos que Representa</label>
+          <input type="text" id="f-produtos" placeholder="Ex: Produto A, Produto B, Produto C">
+        </div>
+        <div class="form-group">
+          <label>Telefone</label>
+          <input type="text" id="f-telefone" placeholder="(65) 99999-0000" maxlength="15" oninput="maskTel(this)">
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="f-email" placeholder="email@empresa.com">
+        </div>
+        <div class="form-group">
+          <label>Data de Admissão</label>
+          <input type="date" id="f-admissao">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="f-status">
+            <option value="Ativo">✅ Ativo</option>
+            <option value="Inativo">❌ Inativo</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Observações</label>
+          <textarea id="f-obs" placeholder="Informações adicionais..."></textarea>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn success" onclick="savePromotor()">💾 Salvar</button>
+        <button class="btn secondary" onclick="closeModalCadastro()">Cancelar</button>
+        <button class="btn danger sm" id="btn-excluir" style="margin-left:auto;display:none;" onclick="excluirPromotor()">🗑️ Excluir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ===== DATA =====
+let db = {
+  promotores: [],
+  lojas: [
+    'Loja 01 - Centro','Loja 02 - Norte','Loja 03 - Sul','Loja 04 - Leste',
+    'Loja 05 - Oeste','Loja 06 - Shopping','Loja 07 - Atacado',
+    'Loja 08','Loja 09','Loja 10'
+  ],
+  empresas: ['Empresa ABC','Empresa XYZ'],
+  chamadas: {}
+};
+let editingId = null;
+let fotoPromotorData = null;
+let fotoEmpresaData = null;
+
+function loadDB() {
+  const saved = localStorage.getItem('controle_promotores');
+  if (saved) db = JSON.parse(saved);
+  // Ensure arrays exist
+  if (!db.chamadas) db.chamadas = {};
+}
+function saveDB() {
+  localStorage.setItem('controle_promotores', JSON.stringify(db));
+}
+
+// ===== NAV =====
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'cadastro') renderCadastroList();
+  if (name === 'chamada') initChamada();
+  if (name === 'busca') initBusca();
+  if (name === 'config') renderConfig();
+}
+
+// ===== DATE =====
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+function formatDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const ativos = db.promotores.filter(p => p.status === 'Ativo');
+  const inativos = db.promotores.filter(p => p.status === 'Inativo');
+  document.getElementById('d-total').textContent = db.promotores.length;
+  document.getElementById('d-ativos').textContent = ativos.length;
+  document.getElementById('d-inativos').textContent = inativos.length;
+  document.getElementById('d-lojas').textContent = db.lojas.length;
+
+  const hoje = todayStr();
+  document.getElementById('d-hoje').textContent = formatDate(hoje);
+
+  // Presença por loja
+  const tbody = document.getElementById('d-lojas-tbody');
+  let alertas = [];
+  tbody.innerHTML = '';
+  db.lojas.forEach(loja => {
+    const esperados = db.promotores.filter(p => p.loja === loja && p.status === 'Ativo').length;
+    const chamadaHoje = db.chamadas[hoje + '_' + loja];
+    let presentes = 0;
+    if (chamadaHoje) {
+      presentes = chamadaHoje.filter(r => r.nome && r.chegada).length;
+    }
+    const ausentes = Math.max(0, esperados - presentes);
+    const pct = esperados > 0 ? Math.round(presentes / esperados * 100) : 0;
+    let status = '—', badge = 'gray';
+    if (esperados > 0) {
+      if (pct === 100) { status = '✅ OK'; badge = 'green'; }
+      else if (pct >= 50) { status = '⚠️ Parcial'; badge = 'orange'; }
+      else { status = '🔴 Crítico'; badge = 'red'; alertas.push(loja); }
+    }
+    tbody.innerHTML += `<tr>
+      <td style="text-align:left;font-weight:600">${loja}</td>
+      <td>${esperados}</td>
+      <td style="color:var(--green);font-weight:700">${presentes}</td>
+      <td style="color:var(--red)">${ausentes}</td>
+      <td>${esperados > 0 ? pct + '%' : '—'}</td>
+      <td><span class="badge ${badge}">${status}</span></td>
+    </tr>`;
+  });
+
+  // Alertas
+  const alertDiv = document.getElementById('d-alertas');
+  if (alertas.length > 0) {
+    alertDiv.innerHTML = `<div class="alert red">🚨 ${alertas.length} loja(s) com presença CRÍTICA hoje: ${alertas.join(', ')}</div>`;
+  } else {
+    alertDiv.innerHTML = '';
+  }
+
+  // Empresas
+  const etbody = document.getElementById('d-empresas-tbody');
+  etbody.innerHTML = '';
+  db.empresas.forEach(emp => {
+    const atEmp = db.promotores.filter(p => p.empresa === emp && p.status === 'Ativo').length;
+    const inEmp = db.promotores.filter(p => p.empresa === emp && p.status === 'Inativo').length;
+    const total = atEmp + inEmp;
+    if (total === 0) return;
+    etbody.innerHTML += `<tr><td style="text-align:left;font-weight:600">${emp}</td><td style="color:var(--green)">${atEmp}</td><td style="color:var(--red)">${inEmp}</td><td>${total}</td></tr>`;
+  });
+  if (etbody.innerHTML === '') etbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum promotor cadastrado</td></tr>';
+}
+
+// ===== CADASTRO =====
+function openModalCadastro(id = null) {
+  editingId = id;
+  fotoPromotorData = null;
+  fotoEmpresaData = null;
+  const modal = document.getElementById('modal-cadastro');
+  const fields = ['nome','rg','cpf','empresa','loja','cargo','produtos','telefone','email','admissao','status','obs'];
+
+  // Populate selects
+  const selEmp = document.getElementById('f-empresa');
+  selEmp.innerHTML = '<option value="">— Selecione —</option>';
+  db.empresas.forEach(e => selEmp.innerHTML += `<option value="${e}">${e}</option>`);
+
+  const selLoja = document.getElementById('f-loja');
+  selLoja.innerHTML = '<option value="">— Selecione —</option>';
+  db.lojas.forEach(l => selLoja.innerHTML += `<option value="${l}">${l}</option>`);
+
+  if (id !== null) {
+    const p = db.promotores.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('modal-title').textContent = 'Editar Promotor';
+    fields.forEach(f => {
+      const el = document.getElementById('f-' + f);
+      if (el) el.value = p[f] || '';
+    });
+    // Fotos
+    const pp = document.getElementById('foto-promotor-preview');
+    pp.innerHTML = p.foto ? `<img src="${p.foto}">` : '👤';
+    fotoPromotorData = p.foto || null;
+
+    const ep = document.getElementById('foto-empresa-preview');
+    ep.innerHTML = p.fotoEmpresa ? `<img src="${p.fotoEmpresa}">` : '🏢';
+    fotoEmpresaData = p.fotoEmpresa || null;
+    document.getElementById('foto-empresa-url').value = '';
+
+    document.getElementById('btn-excluir').style.display = 'inline-flex';
+  } else {
+    document.getElementById('modal-title').textContent = 'Novo Promotor';
+    fields.forEach(f => {
+      const el = document.getElementById('f-' + f);
+      if (el) el.value = f === 'status' ? 'Ativo' : '';
+    });
+    document.getElementById('foto-promotor-preview').innerHTML = '👤';
+    document.getElementById('foto-empresa-preview').innerHTML = '🏢';
+    document.getElementById('foto-empresa-url').value = '';
+    document.getElementById('btn-excluir').style.display = 'none';
+  }
+  modal.classList.add('open');
+}
+
+function closeModalCadastro() {
+  document.getElementById('modal-cadastro').classList.remove('open');
+}
+
+function savePromotor() {
+  const nome = document.getElementById('f-nome').value.trim();
+  if (!nome) { toast('⚠️ Nome é obrigatório!'); return; }
+
+  const data = {
+    id: editingId !== null ? editingId : Date.now(),
+    nome, rg: document.getElementById('f-rg').value.trim(),
+    cpf: document.getElementById('f-cpf').value.trim(),
+    empresa: document.getElementById('f-empresa').value,
+    loja: document.getElementById('f-loja').value,
+    cargo: document.getElementById('f-cargo').value.trim(),
+    produtos: document.getElementById('f-produtos').value.trim(),
+    telefone: document.getElementById('f-telefone').value.trim(),
+    email: document.getElementById('f-email').value.trim(),
+    admissao: document.getElementById('f-admissao').value,
+    status: document.getElementById('f-status').value,
+    obs: document.getElementById('f-obs').value.trim(),
+    foto: fotoPromotorData,
+    fotoEmpresa: fotoEmpresaData
+  };
+
+  if (editingId !== null) {
+    const idx = db.promotores.findIndex(p => p.id === editingId);
+    if (idx > -1) db.promotores[idx] = data;
+  } else {
+    db.promotores.push(data);
+  }
+
+  saveDB();
+  closeModalCadastro();
+  renderCadastroList();
+  toast('✅ Promotor salvo com sucesso!');
+}
+
+function excluirPromotor() {
+  if (!confirm('Tem certeza que deseja excluir este promotor?')) return;
+  db.promotores = db.promotores.filter(p => p.id !== editingId);
+  saveDB();
+  closeModalCadastro();
+  renderCadastroList();
+  toast('🗑️ Promotor excluído.');
+}
+
+function renderCadastroList() {
+  const filtro = (document.getElementById('filtro-cadastro')?.value || '').toLowerCase();
+  const list = document.getElementById('cadastro-list');
+  let items = db.promotores.filter(p => !filtro || p.nome.toLowerCase().includes(filtro));
+
+  if (items.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="ico">👤</div>${filtro ? 'Nenhum resultado encontrado.' : 'Nenhum promotor cadastrado ainda.<br><br>'}<button class="btn success" onclick="openModalCadastro()" style="margin-top:10px;">➕ Cadastrar Primeiro Promotor</button></div>`;
+    return;
+  }
+
+  list.innerHTML = items.map(p => `
+    <div class="promotor-card">
+      <div class="photo-box" style="width:56px;height:56px;flex-shrink:0;font-size:1.3rem;">
+        ${p.foto ? `<img src="${p.foto}">` : '👤'}
+      </div>
+      <div class="pinfo" style="flex:1;">
+        <h3>${p.nome}</h3>
+        <p>${p.cargo || 'Promotor'} · ${p.empresa || '—'} · ${p.loja || '—'}</p>
+        <p style="margin-top:4px;">${p.produtos ? p.produtos.split(',').map(t=>`<span class="tag">${t.trim()}</span>`).join('') : ''}</p>
+        <p style="margin-top:4px;">
+          <span class="status-dot ${p.status === 'Ativo' ? 'green' : 'red'}"></span>
+          <strong>${p.status}</strong>
+          ${p.cpf ? `· CPF: ${p.cpf}` : ''}
+          ${p.rg ? `· RG: ${p.rg}` : ''}
+          ${p.telefone ? `· ${p.telefone}` : ''}
+        </p>
+      </div>
+      <div class="pactions">
+        ${p.fotoEmpresa ? `<div class="empresa-logo-box" style="cursor:default;"><img src="${p.fotoEmpresa}"></div>` : ''}
+        <button class="btn primary sm" onclick="openModalCadastro(${p.id})">✏️ Editar</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===== CHAMADA =====
+let chamadaRows = [];
+const NUM_ROWS = 60;
+
+function initChamada() {
+  const sel = document.getElementById('ch-loja');
+  sel.innerHTML = '<option value="">— Selecione a Loja —</option>';
+  db.lojas.forEach(l => sel.innerHTML += `<option value="${l}">${l}</option>`);
+
+  if (!document.getElementById('ch-data').value) {
+    document.getElementById('ch-data').value = todayStr();
+  }
+}
+
+function buildChamadaTable() {
+  const loja = document.getElementById('ch-loja').value;
+  const wrap = document.getElementById('chamada-table-wrap');
+  const btnRow = document.getElementById('chamada-btn-row');
+
+  if (!loja) {
+    wrap.innerHTML = '<div class="empty"><div class="ico">🏪</div>Selecione uma loja para iniciar a chamada</div>';
+    btnRow.style.display = 'none';
+    return;
+  }
+
+  // Load existing chamada if any
+  const data = document.getElementById('ch-data').value || todayStr();
+  const key = data + '_' + loja;
+  const existing = db.chamadas[key] || [];
+
+  // Get promotores desta loja
+  const promotoresLoja = db.promotores.filter(p => p.loja === loja && p.status === 'Ativo');
+
+  chamadaRows = [];
+  for (let i = 0; i < NUM_ROWS; i++) {
+    chamadaRows.push(existing[i] || { nome: '', empresa: '', produtos: '', chegada: '', saidaAlmoco: '', retornoAlmoco: '', fimExpediente: '', obs: '' });
+  }
+
+  // Pre-fill with promotores da loja
+  promotoresLoja.forEach((p, i) => {
+    if (!chamadaRows[i].nome) {
+      chamadaRows[i].nome = p.nome;
+      chamadaRows[i].empresa = p.empresa || '';
+      chamadaRows[i].produtos = p.produtos || '';
+    }
+  });
+
+  renderChamadaTable(loja);
+  btnRow.style.display = 'flex';
+}
+
+function renderChamadaTable(loja) {
+  const wrap = document.getElementById('chamada-table-wrap');
+  const promotoresLoja = db.promotores.filter(p => p.loja === loja && p.status === 'Ativo');
+
+  wrap.innerHTML = `
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:30px">#</th>
+          <th style="min-width:200px">Nome do Promotor</th>
+          <th style="min-width:130px">Empresa</th>
+          <th style="min-width:150px">Produtos</th>
+          <th style="min-width:90px">Chegada</th>
+          <th style="min-width:90px">Saída Almoço</th>
+          <th style="min-width:90px">Retorno</th>
+          <th style="min-width:90px">Fim Expediente</th>
+          <th style="min-width:80px">Total Horas</th>
+          <th style="min-width:130px">Obs / Status</th>
+        </tr></thead>
+        <tbody id="chamada-tbody"></tbody>
+      </table>
+    </div>`;
+
+  const tbody = document.getElementById('chamada-tbody');
+  chamadaRows.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="row-num">${i + 1}</td>
+      <td>
+        <div class="autocomplete-wrap">
+          <input class="chamada-input name-input" type="text" value="${row.nome || ''}" data-row="${i}" placeholder="Nome..." oninput="onNameInput(this,${i},'${loja}')" onblur="hideAC(${i})">
+          <div class="autocomplete-list" id="ac-${i}" style="display:none;"></div>
+        </div>
+      </td>
+      <td><input class="chamada-input" type="text" value="${row.empresa || ''}" id="ch-emp-${i}" placeholder="Empresa" readonly style="background:var(--gray-100);color:var(--gray-600)"></td>
+      <td><input class="chamada-input" type="text" value="${row.produtos || ''}" id="ch-prod-${i}" placeholder="Produtos" readonly style="background:var(--gray-100);color:var(--gray-600)"></td>
+      <td><input class="chamada-input" type="time" value="${row.chegada || ''}" id="ch-cheg-${i}" oninput="calcHoras(${i})"></td>
+      <td><input class="chamada-input" type="time" value="${row.saidaAlmoco || ''}" id="ch-sa-${i}" oninput="calcHoras(${i})"></td>
+      <td><input class="chamada-input" type="time" value="${row.retornoAlmoco || ''}" id="ch-ra-${i}" oninput="calcHoras(${i})"></td>
+      <td><input class="chamada-input" type="time" value="${row.fimExpediente || ''}" id="ch-fim-${i}" oninput="calcHoras(${i})"></td>
+      <td><input class="chamada-input" type="text" value="${row.totalHoras || ''}" id="ch-tot-${i}" readonly style="background:var(--gray-100);font-weight:700;text-align:center;color:var(--navy)"></td>
+      <td>
+        <select class="chamada-input" id="ch-obs-${i}">
+          <option value="">—</option>
+          <option value="Presente" ${row.obs==='Presente'?'selected':''}>✅ Presente</option>
+          <option value="Ausente" ${row.obs==='Ausente'?'selected':''}>❌ Ausente</option>
+          <option value="Atestado" ${row.obs==='Atestado'?'selected':''}>🏥 Atestado</option>
+          <option value="Falta" ${row.obs==='Falta'?'selected':''}>⚠️ Falta</option>
+          <option value="Meio período" ${row.obs==='Meio período'?'selected':''}>🕐 Meio período</option>
+        </select>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+let acTimer = null;
+function onNameInput(input, i, loja) {
+  clearTimeout(acTimer);
+  const val = input.value.trim().toLowerCase();
+  acTimer = setTimeout(() => {
+    showAC(i, val, loja);
+  }, 150);
+}
+
+function showAC(i, val, loja) {
+  const ac = document.getElementById('ac-' + i);
+  if (!val) { ac.style.display = 'none'; return; }
+  const promotoresLoja = db.promotores.filter(p => p.loja === loja && p.status === 'Ativo' && p.nome.toLowerCase().includes(val));
+  if (promotoresLoja.length === 0) { ac.style.display = 'none'; return; }
+  ac.innerHTML = promotoresLoja.map(p => `
+    <div onmousedown="selectAC(${i},'${escJs(p.nome)}','${escJs(p.empresa||'')}','${escJs(p.produtos||'')}')">
+      <div style="display:flex;align-items:center;gap:8px;">
+        ${p.foto ? `<img src="${p.foto}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;">` : '<span style="font-size:1.2rem">👤</span>'}
+        <div>
+          <div class="ac-name">${p.nome}</div>
+          <div class="ac-sub">${p.empresa || ''} · ${p.produtos || ''}</div>
+        </div>
+      </div>
+    </div>`).join('');
+  ac.style.display = 'block';
+}
+
+function selectAC(i, nome, empresa, produtos) {
+  const nameInput = document.querySelector(`[data-row="${i}"]`);
+  if (nameInput) nameInput.value = nome;
+  const empEl = document.getElementById('ch-emp-' + i);
+  if (empEl) empEl.value = empresa;
+  const prodEl = document.getElementById('ch-prod-' + i);
+  if (prodEl) prodEl.value = produtos;
+  const ac = document.getElementById('ac-' + i);
+  if (ac) ac.style.display = 'none';
+
+  // Auto mark presente
+  const obsEl = document.getElementById('ch-obs-' + i);
+  if (obsEl && !obsEl.value) obsEl.value = 'Presente';
+}
+
+function hideAC(i) {
+  setTimeout(() => {
+    const ac = document.getElementById('ac-' + i);
+    if (ac) ac.style.display = 'none';
+  }, 200);
+}
+
+function calcHoras(i) {
+  const chegada = document.getElementById('ch-cheg-' + i)?.value;
+  const fim = document.getElementById('ch-fim-' + i)?.value;
+  const saida = document.getElementById('ch-sa-' + i)?.value;
+  const retorno = document.getElementById('ch-ra-' + i)?.value;
+
+  if (!chegada || !fim) { document.getElementById('ch-tot-' + i).value = ''; return; }
+  const toMin = t => { const [h,m] = t.split(':').map(Number); return h * 60 + m; };
+  let total = toMin(fim) - toMin(chegada);
+  if (saida && retorno) total -= (toMin(retorno) - toMin(saida));
+  if (total < 0) { document.getElementById('ch-tot-' + i).value = '—'; return; }
+  const h = Math.floor(total / 60), m = total % 60;
+  document.getElementById('ch-tot-' + i).value = `${h}h${m > 0 ? m + 'm' : ''}`;
+}
+
+function saveChamada() {
+  const loja = document.getElementById('ch-loja').value;
+  const data = document.getElementById('ch-data').value || todayStr();
+  if (!loja) { toast('⚠️ Selecione a loja!'); return; }
+
+  const rows = [];
+  for (let i = 0; i < NUM_ROWS; i++) {
+    const nameEl = document.querySelector(`[data-row="${i}"]`);
+    const nome = nameEl ? nameEl.value.trim() : '';
+    rows.push({
+      nome,
+      empresa: document.getElementById('ch-emp-' + i)?.value || '',
+      produtos: document.getElementById('ch-prod-' + i)?.value || '',
+      chegada: document.getElementById('ch-cheg-' + i)?.value || '',
+      saidaAlmoco: document.getElementById('ch-sa-' + i)?.value || '',
+      retornoAlmoco: document.getElementById('ch-ra-' + i)?.value || '',
+      fimExpediente: document.getElementById('ch-fim-' + i)?.value || '',
+      totalHoras: document.getElementById('ch-tot-' + i)?.value || '',
+      obs: document.getElementById('ch-obs-' + i)?.value || ''
+    });
+  }
+
+  db.chamadas[data + '_' + loja] = rows;
+  saveDB();
+  toast('✅ Chamada salva com sucesso!');
+}
+
+function clearChamada() {
+  if (!confirm('Limpar todos os dados desta chamada?')) return;
+  const loja = document.getElementById('ch-loja').value;
+  buildChamadaTable();
+  toast('🗑️ Chamada limpa.');
+}
+
+// ===== BUSCA =====
+function initBusca() {
+  const selEmp = document.getElementById('busca-empresa');
+  selEmp.innerHTML = '<option value="">Todas as empresas</option>';
+  db.empresas.forEach(e => selEmp.innerHTML += `<option value="${e}">${e}</option>`);
+
+  const selLoja = document.getElementById('busca-loja');
+  selLoja.innerHTML = '<option value="">Todas as lojas</option>';
+  db.lojas.forEach(l => selLoja.innerHTML += `<option value="${l}">${l}</option>`);
+
+  renderBusca();
+}
+
+function renderBusca() {
+  const nome = document.getElementById('busca-nome').value.toLowerCase();
+  const empresa = document.getElementById('busca-empresa').value;
+  const loja = document.getElementById('busca-loja').value;
+  const status = document.getElementById('busca-status').value;
+
+  let results = db.promotores.filter(p => {
+    if (nome && !p.nome.toLowerCase().includes(nome)) return false;
+    if (empresa && p.empresa !== empresa) return false;
+    if (loja && p.loja !== loja) return false;
+    if (status && p.status !== status) return false;
+    return true;
+  });
+
+  const div = document.getElementById('busca-results');
+  if (results.length === 0) {
+    div.innerHTML = '<div class="empty"><div class="ico">🔍</div>Nenhum resultado encontrado</div>';
+    return;
+  }
+
+  div.innerHTML = `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--gray-500);">${results.length} resultado(s) encontrado(s)</div>` +
+    results.map(p => `
+    <div class="promotor-card">
+      <div class="photo-box" style="width:64px;height:64px;flex-shrink:0;">
+        ${p.foto ? `<img src="${p.foto}">` : '👤'}
+      </div>
+      <div class="pinfo" style="flex:1;">
+        <h3>${p.nome} <span class="badge ${p.status === 'Ativo' ? 'green' : 'red'}">${p.status}</span></h3>
+        <p>${p.cargo || 'Promotor'}</p>
+        <p style="margin-top:6px;display:flex;gap:16px;flex-wrap:wrap;">
+          <span>🏢 ${p.empresa || '—'}</span>
+          <span>🏪 ${p.loja || '—'}</span>
+          ${p.telefone ? `<span>📞 ${p.telefone}</span>` : ''}
+          ${p.email ? `<span>✉️ ${p.email}</span>` : ''}
+        </p>
+        ${p.rg ? `<p style="margin-top:4px;font-size:0.78rem;color:var(--gray-500)">RG: ${p.rg} ${p.cpf ? '· CPF: ' + p.cpf : ''} ${p.admissao ? '· Admissão: ' + formatDate(p.admissao) : ''}</p>` : ''}
+        ${p.produtos ? `<p style="margin-top:4px;">${p.produtos.split(',').map(t=>`<span class="tag">${t.trim()}</span>`).join('')}</p>` : ''}
+        ${p.obs ? `<p style="margin-top:4px;font-size:0.78rem;color:var(--gray-500);font-style:italic">${p.obs}</p>` : ''}
+      </div>
+      ${p.fotoEmpresa ? `<div class="empresa-logo-box" style="flex-shrink:0;cursor:default;"><img src="${p.fotoEmpresa}"></div>` : ''}
+    </div>`).join('');
+}
+
+// ===== CONFIG =====
+function renderConfig() {
+  // Lojas
+  const lDiv = document.getElementById('config-lojas-list');
+  lDiv.innerHTML = db.lojas.map((l, i) => `
+    <div class="loja-item">
+      <span style="font-size:0.8rem;color:var(--gray-500);width:24px">${i+1}.</span>
+      <input class="chamada-input" value="${l}" id="loja-${i}" style="min-width:0">
+      <button class="btn danger sm" onclick="removeLoja(${i})">✕</button>
+    </div>`).join('');
+
+  // Empresas
+  const eDiv = document.getElementById('config-empresas-list');
+  eDiv.innerHTML = db.empresas.map((e, i) => `
+    <div class="loja-item">
+      <input class="chamada-input" value="${e}" id="empresa-${i}" style="min-width:0">
+      <button class="btn danger sm" onclick="removeEmpresa(${i})">✕</button>
+    </div>`).join('');
+}
+
+function addLoja() {
+  if (db.lojas.length >= 15) { toast('⚠️ Máximo de 15 lojas atingido!'); return; }
+  db.lojas.push('Nova Loja ' + (db.lojas.length + 1));
+  renderConfig();
+}
+
+function removeLoja(i) {
+  if (!confirm('Remover esta loja?')) return;
+  db.lojas.splice(i, 1);
+  renderConfig();
+}
+
+function saveLojas() {
+  db.lojas = db.lojas.map((_, i) => document.getElementById('loja-' + i)?.value.trim()).filter(Boolean);
+  saveDB();
+  renderConfig();
+  toast('✅ Lojas salvas!');
+}
+
+function addEmpresa() {
+  db.empresas.push('Nova Empresa');
+  renderConfig();
+}
+
+function removeEmpresa(i) {
+  if (!confirm('Remover esta empresa?')) return;
+  db.empresas.splice(i, 1);
+  renderConfig();
+}
+
+function saveEmpresas() {
+  db.empresas = db.empresas.map((_, i) => document.getElementById('empresa-' + i)?.value.trim()).filter(Boolean);
+  saveDB();
+  renderConfig();
+  toast('✅ Empresas salvas!');
+}
+
+// ===== EXPORT / IMPORT =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'backup_promotores_' + todayStr() + '.json';
+  a.click();
+  toast('📥 Backup exportado!');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.promotores) throw new Error('Arquivo inválido');
+      if (!confirm('Isso vai substituir todos os dados atuais. Continuar?')) return;
+      db = data;
+      saveDB();
+      renderConfig();
+      toast('✅ Dados importados com sucesso!');
+    } catch { toast('❌ Arquivo inválido!'); }
+  };
+  reader.readAsText(file);
+}
+
+function resetAll() {
+  if (!confirm('⚠️ ATENÇÃO: Isso apagará TODOS os dados. Esta ação é irreversível! Tem certeza?')) return;
+  if (!confirm('Segunda confirmação: apagar tudo mesmo?')) return;
+  localStorage.removeItem('controle_promotores');
+  location.reload();
+}
+
+// ===== FOTOS =====
+function loadFoto(tipo, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const data = e.target.result;
+    if (tipo === 'promotor') {
+      fotoPromotorData = data;
+      document.getElementById('foto-promotor-preview').innerHTML = `<img src="${data}">`;
+    } else {
+      fotoEmpresaData = data;
+      document.getElementById('foto-empresa-preview').innerHTML = `<img src="${data}">`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function previewUrl(url) {
+  if (!url) return;
+  fotoEmpresaData = url;
+  document.getElementById('foto-empresa-preview').innerHTML = `<img src="${url}" onerror="this.parentElement.innerHTML='🏢'">`;
+}
+
+// ===== MASKS =====
+function maskCPF(el) {
+  let v = el.value.replace(/\D/g, '').slice(0, 11);
+  v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  el.value = v;
+}
+function maskTel(el) {
+  let v = el.value.replace(/\D/g, '').slice(0, 11);
+  v = v.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+  el.value = v;
+}
+
+// ===== UTILS =====
+function escJs(s) { return (s || '').replace(/'/g, "\\'").replace(/"/g, '\\"'); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ===== INIT =====
+loadDB();
+const now = new Date();
+document.getElementById('headerDate').textContent = now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+renderDashboard();
+</script>
+</body>
+</html>
