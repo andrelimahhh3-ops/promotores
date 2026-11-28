@@ -9,6 +9,7 @@ import {
 } from "../drizzle/schema";
 import { createOrbitSession, destroyOrbitSession, destroyUserSessions, passwordHash, passwordMatches } from "./auth";
 import { getDb } from "./db";
+import { reportDateBounds } from "./reportDates";
 import { adminProcedure, managerProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { storageGetSignedUrl, storagePut } from "./storage";
 
@@ -36,13 +37,15 @@ const answerInput = z.object({
   value: z.string().max(12000).nullable().optional(),
   observation: z.string().max(4000).nullable().optional(),
 });
+const reportDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const reportFilter = z.object({
-  from: z.string().optional(),
-  to: z.string().optional(),
+  from: reportDate.optional(),
+  to: reportDate.optional(),
   userId: z.number().int().positive().optional(),
   sectorId: z.number().int().positive().optional(),
   checklistId: z.number().int().positive().optional(),
 });
+const photoReportFilter = reportFilter.extend({ kind: z.enum(["all", "checklist", "inspection", "nonconformity"]).default("all") });
 
 async function requireDb() {
   const db = await getDb();
@@ -80,13 +83,14 @@ async function canViewTarget(db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
 
 async function getReportData(user: { id: number; role: string }, filter: z.infer<typeof reportFilter>) {
   const db = await requireDb();
+  const dates = reportDateBounds(filter);
   const clauses = [];
   if (!isManager(user.role)) clauses.push(eq(ocRuns.userId, user.id));
   if (filter.userId) clauses.push(eq(ocRuns.userId, filter.userId));
   if (filter.sectorId) clauses.push(eq(ocRuns.sectorId, filter.sectorId));
   if (filter.checklistId) clauses.push(eq(ocRuns.checklistId, filter.checklistId));
-  if (filter.from) clauses.push(gte(ocRuns.startedAt, new Date(filter.from)));
-  if (filter.to) clauses.push(lte(ocRuns.startedAt, new Date(`${filter.to}T23:59:59`)));
+  if (dates.from) clauses.push(gte(ocRuns.startedAt, dates.from));
+  if (dates.to) clauses.push(lte(ocRuns.startedAt, dates.to));
   const runs = await db.select({
     id: ocRuns.id, checklistId: ocRuns.checklistId, userId: ocRuns.userId,
     sectorId: ocRuns.sectorId, runType: ocRuns.runType, status: ocRuns.status,
@@ -110,6 +114,74 @@ async function getReportData(user: { id: number; role: string }, filter: z.infer
     ...run,
     answers: (byRun.get(run.id) ?? []).map(a => ({ ...a, photos: (byAnswer.get(a.id) ?? []).map(e => ({ id: e.id, fileName: e.fileName, caption: e.caption, markJson: e.markJson, url: `/api/evidence/${e.id}` })) })),
   }));
+}
+
+async function getPhotoData(user: { id: number; role: string }, filter: z.infer<typeof photoReportFilter>) {
+  const db = await requireDb();
+  const dates = reportDateBounds(filter);
+  const result: Array<{
+    id: number; targetKind: "finding" | "answer"; recordType: "checklist" | "inspection" | "nonconformity";
+    fileName: string; mimeType: string; caption: string | null; markJson: string | null; createdAt: Date;
+    url: string; ownerName: string; sectorName: string | null; checklistTitle: string | null;
+    recordTitle: string | null; itemLabel: string | null; observation: string | null;
+  }> = [];
+  const wantsChecklist = filter.kind === "all" || filter.kind === "checklist";
+  const wantsFindings = !filter.checklistId && (filter.kind === "all" || filter.kind === "inspection" || filter.kind === "nonconformity");
+
+  if (wantsChecklist) {
+    const clauses = [eq(ocEvidence.targetKind, "answer")];
+    if (!isManager(user.role)) clauses.push(eq(ocRuns.userId, user.id));
+    if (filter.userId) clauses.push(eq(ocRuns.userId, filter.userId));
+    if (filter.sectorId) clauses.push(eq(ocRuns.sectorId, filter.sectorId));
+    if (filter.checklistId) clauses.push(eq(ocRuns.checklistId, filter.checklistId));
+    if (dates.from) clauses.push(gte(ocEvidence.createdAt, dates.from));
+    if (dates.to) clauses.push(lte(ocEvidence.createdAt, dates.to));
+    const rows = await db.select({
+      id: ocEvidence.id, targetKind: ocEvidence.targetKind, fileName: ocEvidence.fileName,
+      mimeType: ocEvidence.mimeType, caption: ocEvidence.caption, markJson: ocEvidence.markJson,
+      createdAt: ocEvidence.createdAt, ownerName: ocUsers.displayName, sectorName: ocSectors.name,
+      checklistTitle: ocChecklists.title, itemLabel: ocAnswers.label, observation: ocAnswers.observation,
+    }).from(ocEvidence)
+      .innerJoin(ocAnswers, eq(ocEvidence.targetId, ocAnswers.id))
+      .innerJoin(ocRuns, eq(ocAnswers.runId, ocRuns.id))
+      .leftJoin(ocUsers, eq(ocRuns.userId, ocUsers.id))
+      .leftJoin(ocSectors, eq(ocRuns.sectorId, ocSectors.id))
+      .leftJoin(ocChecklists, eq(ocRuns.checklistId, ocChecklists.id))
+      .where(and(...clauses));
+    result.push(...rows.map(row => ({
+      ...row, targetKind: "answer" as const, recordType: "checklist" as const,
+      url: `/api/evidence/${row.id}`, ownerName: row.ownerName ?? "—",
+      recordTitle: row.checklistTitle, itemLabel: row.itemLabel, observation: row.observation,
+    })));
+  }
+
+  if (wantsFindings) {
+    const clauses = [eq(ocEvidence.targetKind, "finding")];
+    if (!isManager(user.role)) clauses.push(eq(ocFindings.userId, user.id));
+    if (filter.userId) clauses.push(eq(ocFindings.userId, filter.userId));
+    if (filter.sectorId) clauses.push(eq(ocFindings.sectorId, filter.sectorId));
+    if (filter.kind === "inspection" || filter.kind === "nonconformity") clauses.push(eq(ocFindings.kind, filter.kind));
+    if (dates.from) clauses.push(gte(ocEvidence.createdAt, dates.from));
+    if (dates.to) clauses.push(lte(ocEvidence.createdAt, dates.to));
+    const rows = await db.select({
+      id: ocEvidence.id, targetKind: ocEvidence.targetKind, fileName: ocEvidence.fileName,
+      mimeType: ocEvidence.mimeType, caption: ocEvidence.caption, markJson: ocEvidence.markJson,
+      createdAt: ocEvidence.createdAt, ownerName: ocUsers.displayName, sectorName: ocSectors.name,
+      findingKind: ocFindings.kind, recordTitle: ocFindings.title, itemLabel: ocFindings.location,
+      observation: ocFindings.observation,
+    }).from(ocEvidence)
+      .innerJoin(ocFindings, eq(ocEvidence.targetId, ocFindings.id))
+      .leftJoin(ocUsers, eq(ocFindings.userId, ocUsers.id))
+      .leftJoin(ocSectors, eq(ocFindings.sectorId, ocSectors.id))
+      .where(and(...clauses));
+    result.push(...rows.map(row => ({
+      ...row, targetKind: "finding" as const, recordType: row.findingKind,
+      url: `/api/evidence/${row.id}`, ownerName: row.ownerName ?? "—",
+      checklistTitle: null, itemLabel: row.itemLabel, observation: row.observation,
+    })));
+  }
+
+  return result.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 export const orbitcheckRouter = router({
@@ -426,11 +498,27 @@ export const orbitcheckRouter = router({
   }),
   reports: router({
     list: protectedProcedure.input(reportFilter).query(async ({ input, ctx }) => getReportData(ctx.user, input)),
-    exportWord: protectedProcedure.input(reportFilter.extend({ format: z.enum(["photos", "complete", "detailed"]) })).mutation(async ({ input, ctx }) => {
-      const report = await getReportData(ctx.user, input);
-      if (!report.length) throw new TRPCError({ code: "NOT_FOUND", message: "Nenhuma execução encontrada para os filtros escolhidos." });
+    photos: protectedProcedure.input(photoReportFilter).query(async ({ input, ctx }) => getPhotoData(ctx.user, input)),
+    exportWord: protectedProcedure.input(photoReportFilter.extend({ format: z.enum(["photos", "complete", "detailed"]) })).mutation(async ({ input, ctx }) => {
+      const photosOnly = input.format === "photos";
+      const photos = photosOnly ? await getPhotoData(ctx.user, input) : [];
+      const report = photosOnly ? [] : await getReportData(ctx.user, input);
+      if (photosOnly ? !photos.length : !report.length) throw new TRPCError({ code: "NOT_FOUND", message: photosOnly ? "Nenhuma foto encontrada para o período e filtros escolhidos." : "Nenhuma execução encontrada para os filtros escolhidos." });
       const children: Array<Paragraph> = [new Paragraph({ text: `OrbitCheck · ${input.format === "photos" ? "Fotos e observações" : input.format === "detailed" ? "Relatório detalhado" : "Relatório completo"}`, heading: HeadingLevel.TITLE }), new Paragraph({ text: `Gerado em ${new Date().toLocaleString("pt-BR")}` })];
       const labelState: Record<string, string> = { conform: "Conforme", nonconform: "Não conforme", not_applicable: "Não se aplica", no_answer: "Sem resposta" };
+      if (photosOnly) {
+        children.push(new Paragraph({ text: `Período das fotos: ${input.from ?? "sem início"} — ${input.to ?? "sem fim"}` }));
+        for (const photo of photos) {
+          const recordType = photo.recordType === "checklist" ? "Checklist" : photo.recordType === "inspection" ? "Inspeção" : "Inconformidade";
+          children.push(new Paragraph({ text: photo.caption || photo.fileName, heading: HeadingLevel.HEADING_1 }));
+          children.push(new Paragraph({ text: `${recordType} · ${photo.recordTitle ?? "Registro"}${photo.itemLabel ? ` · ${photo.itemLabel}` : ""} · ${photo.ownerName} · ${photo.sectorName ?? "Sem setor"} · ${photo.createdAt.toLocaleString("pt-BR")}` }));
+          if (photo.observation) children.push(new Paragraph({ text: `Observação: ${photo.observation}` }));
+          try {
+            const ev = await dbEvidenceBytes(photo.id, ctx.user);
+            if (ev) children.push(new Paragraph({ children: [new ImageRun({ data: ev, transformation: { width: 480, height: 300 }, type: answerMimeFor(ev) })] }));
+          } catch { children.push(new Paragraph({ text: `Evidência indisponível: ${photo.fileName}` })); }
+        }
+      }
       for (const run of report) {
         children.push(new Paragraph({ text: run.checklistTitle ?? "Checklist", heading: HeadingLevel.HEADING_1 }));
         if (input.format === "detailed") {
