@@ -1,0 +1,15 @@
+import { useMemo, useState } from "react";
+import { ArrowRight, CalendarDays, ClipboardCheck, Search, SlidersHorizontal } from "lucide-react";
+import { useLocation } from "wouter";
+import { trpc } from "@/lib/trpc";
+import { Badge, Button, Card, EmptyState, formatDate, Input, Loading, PageTitle, Select } from "@/components/OrbitUi";
+
+export function HistoryPage() {
+  const [, setLocation] = useLocation();
+  const runs = trpc.orbitcheck.runs.history.useQuery();
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("all");
+  const filtered = useMemo(() => (runs.data ?? []).filter(r => `${r.checklistTitle ?? ""} ${r.userName ?? ""} ${r.sectorName ?? ""}`.toLowerCase().includes(search.toLowerCase()) && (state === "all" || r.status === state)), [runs.data, search, state]);
+  if (runs.isLoading) return <Loading label="Carregando histórico" />;
+  return <div className="oc-page-content"><PageTitle eyebrow="RASTREABILIDADE" title="Histórico" description="Consulte execuções anteriores, responsáveis, respostas e evidências." action={<span className="oc-count-tile"><b>{runs.data?.length ?? 0}</b><small>registros recentes</small></span>} /><div className="oc-toolbar"><div className="oc-search"><Search size={17} /><Input placeholder="Buscar checklist, responsável ou setor" value={search} onChange={e => setSearch(e.target.value)} /></div><div className="oc-toolbar-right"><Select className="oc-filter-select" value={state} onChange={e => setState(e.target.value)}><option value="all">Todos os estados</option><option value="completed">Concluídos</option><option value="in_progress">Em andamento</option></Select><Button variant="secondary" size="sm"><SlidersHorizontal size={15} /> Filtros</Button></div></div><Card className="oc-table-card">{filtered.length ? <div className="oc-table-scroll"><table className="oc-table"><thead><tr><th>Execução</th><th>Responsável</th><th>Setor</th><th>Tipo</th><th>Data e hora</th><th>Status</th><th /></tr></thead><tbody>{filtered.map(r => <tr key={r.id}><td><div className="oc-table-primary">{r.checklistTitle ?? "Checklist"}</div><small>OC-{String(r.id).padStart(4, "0")}</small></td><td><span className="oc-person-cell"><span className="oc-avatar oc-avatar-small">{(r.userName ?? "U").slice(0, 1).toUpperCase()}</span>{r.userName ?? "Usuário"}</span></td><td>{r.sectorName ?? "—"}</td><td><span className="oc-run-type">{r.runType === "opening" ? "Abertura" : r.runType === "closing" ? "Fechamento" : "Avulso"}</span></td><td><span className="oc-date-cell"><CalendarDays size={14} />{formatDate(r.startedAt)}</span></td><td><Badge tone={r.status === "completed" ? "good" : "warn"}>{r.status === "completed" ? "Concluído" : "Em andamento"}</Badge></td><td><button className="oc-row-open" title="Abrir execução" onClick={() => setLocation(`/execucao/${r.id}`)}><ArrowRight size={16} /></button></td></tr>)}</tbody></table></div> : <EmptyState icon={<ClipboardCheck size={22} />} title="Nenhuma execução encontrada" detail={search ? "Ajuste a busca ou o filtro de status." : "Execuções de checklist aparecerão aqui após o primeiro registro."} />}</Card></div>;
+}
